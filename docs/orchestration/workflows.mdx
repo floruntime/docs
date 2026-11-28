@@ -870,7 +870,7 @@ Two metrics show a shard held at its share: `flo_shard_memory_refusals_total` co
 
 ## Run-History Quota
 
-Each namespace has a run-history quota: the most history its workflow and action runs may hold, over every shard. It is 10 GiB until you set one of its own. Each shard holds an even part of it, rounded up: on a 4-shard node, 2.5 GiB each. History is kept until you delete it, so the quota is what stops a namespace from filling a node's disk with it.
+Each namespace has a run-history quota: the most history its workflow and action runs may hold, over every shard. It is 10 GiB until you set one of its own. Each shard holds an even part of it, rounded up: on a 4-shard node, 2.5 GiB each. History is kept until you delete it. The quota bounds the history a namespace's rows hold, not disk: the log isn't reclaimed yet, so a deleted run's bytes stay in its segments, and every write adds to them. Deleting runs makes room under the quota; it frees no disk.
 
 Set it on a node, where the command goes to the admin socket and then to the leader:
 
