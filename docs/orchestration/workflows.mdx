@@ -840,7 +840,7 @@ max_steps: 100000  # optional: fail the run after this many steps
 
 A run held at its rate for 2 minutes of paced time ends `failed`, with a detail that names its rate. A full second of laps that come on their own, with none of them held, starts the count again. The first held lap of a stretch logs a `steps_paced` event with the rate. For a loop that should run longer at that speed, set `lap_rate` above the loop's rate, or bound it with `max_steps` instead.
 
-A loop on a short wait is paced like any other: a `wait_for_signal` whose `timeout_ms` leads back to the same step laps once per timeout. At the default 64 laps a second, a 10 ms wait loop is held and ends after 2 minutes; a 20 ms one (50 a second) never is.
+A loop on a short wait is paced like any other: a `wait_for_signal` whose `timeout_ms` leads back to the same step laps once per timeout. A lap costs its wait plus about 1 ms, so the boundary sits a little under `1000 / lap_rate` ms: at the default 64 laps a second, a 10 ms wait loop is held and ends after 2 minutes; a 15 ms one (about 62 a second) and a 20 ms one (50 a second) never are. Set `lap_rate` above the loop's rate to keep a faster one running.
 
 **Child workflows share their caller's bucket.** A child starts from the tokens its caller has left and hands back what it has left when it ends, so calling deeper doesn't add laps: a whole call tree is held to its rate (a caller's lap on its child's end is free, so at most twice it). If a child ends because it was held for 2 minutes, its caller takes on most of that paced time (all but 10 seconds), so a caller can catch the failure once; a caller that keeps calling the same loop ends about 10 seconds of paced time later.
 
