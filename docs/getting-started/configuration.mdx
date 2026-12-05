@@ -232,9 +232,12 @@ See [Workers](/orchestration/workers#health-monitoring).
 ```toml
 [workflows]
 # missing_action_wait_ms = 600000   # how long a step waits for its action to be registered; 0 fails it at once
+# max_lap_rate = 256                 # the highest lap_rate a definition may set (16 to 65535)
 ```
 
 A step past this wait takes its `target_not_found` outcome. The node leading the action's shard applies the setting, so set the same value on every node. See [Workflows](/orchestration/workflows#a-step-whose-action-isnt-registered).
+
+A definition whose `lap_rate` is above `max_lap_rate` is refused. A run is paced by the node leading its shard, within that node's `max_lap_rate`, so set the same value on every node too. See [Step Pacing](/orchestration/workflows#step-pacing).
 
 ### `[queues]`
 

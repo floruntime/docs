@@ -112,6 +112,8 @@ Every workflow YAML file has this top-level structure:
 | `schedule` | no | Cron or interval schedule for automatic runs |
 | `trigger` | no | Stream trigger — starts a run per event |
 | `search_attributes` | no | Custom queryable fields extracted from input |
+| `lap_rate` | no | Laps a second its runs may take, 16 up to the server's `max_lap_rate` (default 64): see [Step Pacing](#step-pacing) |
+| `max_steps` | no | The most steps one run takes before it fails; no limit when unset |
 
 ### Steps
 
@@ -824,6 +826,32 @@ start:
 
 ---
 
+## Step Pacing
+
+Each time Flo advances a run — at its start, and each time it resumes after an action, a child, a signal, a timer or a poll — is a **lap**. A lap may take several steps before the run waits again. Each run spends one token a lap from a bucket of 16 that refills at its rate, 64 laps a second unless its definition sets `lap_rate`. A run whose bucket is empty waits for its next token. A run that waits on real work rarely notices; a loop that comes back faster than its rate is held to it.
+
+```yaml
+kind: Workflow
+name: drain-queue
+version: "1.0.0"
+lap_rate: 200      # 16 up to the server's max_lap_rate (default 256)
+max_steps: 100000  # optional: fail the run after this many steps
+```
+
+A run held at its rate for 2 minutes of paced time ends `failed`, with a detail that names its rate. A full second of laps that come on their own, with none of them held, starts the count again. The first held lap of a stretch logs a `steps_paced` event with the rate. For a loop that should run longer at that speed, set `lap_rate` above the loop's rate, or bound it with `max_steps` instead.
+
+A loop on a short wait is paced like any other: a `wait_for_signal` whose `timeout_ms` leads back to the same step laps once per timeout. A lap costs its wait plus about 1 ms, so the boundary sits a little under `1000 / lap_rate` ms: at the default 64 laps a second, a 10 ms wait loop is held and ends after 2 minutes; a 15 ms one (about 62 a second) and a 20 ms one (50 a second) never are. Set `lap_rate` above the loop's rate to keep a faster one running.
+
+**Child workflows share their caller's bucket.** A child starts from the tokens its caller has left and hands back what it has left when it ends, so calling deeper doesn't add laps: a whole call tree is held to its rate (a caller's lap on its child's end is free, so at most twice it). If a child ends because it was held for 2 minutes, its caller takes on most of that paced time (all but 10 seconds), so a caller can catch the failure once; a caller that keeps calling the same loop ends about 10 seconds of paced time later.
+
+**What pacing doesn't bound:** how many runs start. A schedule, a stream trigger, workers and clients each start new runs with full buckets; bound those at their source.
+
+**Limits:** a definition with `lap_rate` above the server's `max_lap_rate` is refused when it's created. A run is paced by the node leading its shard, at the lesser of its `lap_rate` and that node's `max_lap_rate`, so set `max_lap_rate` the same on every node.
+
+Measured on one shard, a run at 256 laps a second takes 256 a second, about 4 ms apart. Each held lap still costs a little CPU on the leader: 100 runs held at 64 a second used about a fifth of one core.
+
+---
+
 ## Disable / Enable
 
 Workflows can be disabled at runtime to prevent new runs from starting:
@@ -929,6 +957,7 @@ Every significant state change is recorded as a history event:
 | `signal_received` | Signal type |
 | `signal_matched` | Signal type |
 | `signal_timeout` | Timeout target |
+| `steps_paced` | The rate it is held to: logged once each time the run starts being held at its pace |
 | `action_not_registered` | Action name |
 | `action_not_found` | Why, with the action's name |
 | `awaiting_action` | Action name |
