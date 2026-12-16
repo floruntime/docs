@@ -15,7 +15,7 @@ A dequeue **leases** its messages to the consumer that took them; it doesn't rem
 - **fails** (nacks) them: they're ready again, after an optional delay, or dead once their attempts are spent;
 - **touches** them: their lease runs on.
 
-A lease that runs out makes its messages ready again, and the next dequeue takes them as their next delivery. Delivery is **at-least-once**: a consumer that crashes before completing gets its messages handed to another consumer once the lease runs out.
+A lease that runs out makes its messages ready again, and the next dequeue takes them as their next delivery. Delivery is **at-least-once**: a consumer that crashes before completing gets its messages handed to another consumer once the lease runs out. That also counts as a failed attempt, even when the client disconnected before it read the messages.
 
 Each dequeue is one **delivery**, named by the term and log index it was made at. Every message in it is named back by its seq and its delivery count. The CLI prints a message's delivery as `term.index.seq.deliveries`, which `ack`, `nack` and `touch` take. A report naming an older delivery — one whose lease ran out and whose messages went to someone else — applies nothing, and is refused message by message with a reason.
 
@@ -91,7 +91,9 @@ Each line is a message's delivery, then its payload:
 
 `-o json` prints the delivery's term, index and lease expiry, and each message with its delivery. `-o raw` prints payloads only, so it is refused without `--ack`: nothing could ack what it printed.
 
-With `--ack`, the dequeue is answered once its complete applies. If that can't be confirmed — the leader changes in between — its messages are answered as an ordinary dequeue's, leased with their delivery: they're never lost, and acking them later answers `gone` (already done) if the complete landed, or completes them if not.
+With `--ack`, the dequeue is answered once its complete applies. If that can't be confirmed — the leader changes in between — its messages are answered as an ordinary dequeue's, leased with their delivery: acking them later answers `gone` (already done) if the complete landed, or completes them if not.
+
+With `--ack`, delivery is **at-most-once**: a message is removed before it is sent, so a client that disconnects before reading the answer loses it.
 
 A consumer named with `--consumer` must name itself the same in `ack`, `nack` and `touch`. Without one, consumers share the empty name; the delivery's term and index alone then decide whose report applies, which is enough, since no two deliveries share them.
 
