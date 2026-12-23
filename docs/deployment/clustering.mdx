@@ -40,6 +40,12 @@ refuses to bind the peer port without one, or with a secret `flo server secret`
 did not make — a value typed by hand is refused rather than trusted to be
 strong.
 
+Members trust each other. Anything holding the secret can send what a member
+sends: log entries to replicate, and the messages shards pass each other, such
+as a child workflow's end and the pace it hands back to its caller. A forged
+one is applied as a real one would be, so guard the secret as you guard the
+data.
+
 ```bash
 flo server secret
 # flo-secret-3f9a…(64 hex characters)
