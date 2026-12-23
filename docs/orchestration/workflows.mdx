@@ -542,7 +542,7 @@ Executor health is the exception: it is held in memory and [starts afresh](#runt
 
 **What a crash can lose** depends on the [durability mode](/getting-started/configuration#storage):
 
-- With `sync`, nothing Flo has acknowledged. On a single node, a step and its action's delivery are on disk before a worker is handed the action.
+- With `sync`, nothing Flo has acknowledged, except [on macOS after a power cut](/getting-started/configuration#durability-on-macos). On a single node, a step and its action's delivery are on disk before a worker is handed the action.
 - With `async_flush`, the default, a killed process can lose up to about its last second of writes. A run may then go back a step and call its action again. A normal shutdown loses nothing.
 
 In either mode an action can run more than once: a worker may die after doing the work but before reporting it, and the action is then delivered again. Make actions safe to repeat.
