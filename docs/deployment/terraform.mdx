@@ -377,7 +377,7 @@ To resize a running droplet:
 terraform apply -var="droplet_size=s-4vcpu-8gb"
 ```
 
-This triggers a DO resize (which power-cycles the droplet). No data loss — Flo replays its log on restart.
+This triggers a DO resize (which power-cycles the droplet). Flo replays its log on restart. If the droplet is cut off before Flo can stop cleanly, `async_flush` can lose [up to about the last second](/getting-started/configuration#storage) of acknowledged writes.
 
 ### Dashboard security
 
