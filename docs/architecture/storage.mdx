@@ -111,10 +111,11 @@ Projections live in RAM, and nothing writes a snapshot of them yet. The log is n
 
 ### Crash Safety
 
-| Scenario | What You Lose | Why It's OK |
-|----------|--------------|-------------|
-| Crash during UAL append | The uncommitted entry | Wasn't acknowledged to client |
-| Power loss (no fsync) | At most ~1ms of entries | Bounded by group commit interval |
+| Scenario | What You Lose | Why |
+|----------|--------------|-----|
+| Crash during UAL append | The uncommitted entry | It wasn't acknowledged to the client |
+| Killed or power lost under `async_flush`, the default | Up to about the last second of acknowledged writes | Segments are flushed about once a second; use `sync` where that isn't acceptable |
+| Killed or power lost under `sync` | No acknowledged write ([except on macOS](/getting-started/configuration#durability-on-macos), after a power cut) | A write is on disk before it is acknowledged |
 
 ## Recovery
 
